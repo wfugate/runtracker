@@ -1,24 +1,33 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { isLoggedIn } from '../services/auth';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
+export default function RootLayout() {//layout to check for authentication status
+  const [isChecking, setIsChecking] = useState(true);
+  const router = useRouter();
 
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
+  useEffect(() => { //checks auth status on mount
+    checkAuth();
+  }, []);
 
-export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  const checkAuth = async () => { //check if we're logged in and if not send to the login page
+    try {
+      const loggedIn = await isLoggedIn();
+      if (!loggedIn) {
+        router.replace('/login' as any);
+      }
+    } catch (error) {
+      console.error('Auth check error:', error);
+    } finally {
+      setIsChecking(false);
+    }
+  };
 
-  return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-      </Stack>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+  return ( //we're authenticated, show the app
+    <Stack>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="login" options={{ headerShown: false }} />
+    </Stack>
   );
 }
